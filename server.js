@@ -1,93 +1,101 @@
-const express = require('express');
+﻿const express = require('express');
+const cors = require('cors');
 const app = express();
+app.use(cors());
 app.use(express.json());
 
-let Tasks = [
-    {id:1, name: "Instal Node js", priority:"high", completed:false},
-    {id:2, name: "Instal React", priority:"high", completed:false},
-    {id:3, name: "Instal Mongo", priority:"high", completed:false}
-]
-nextId = 4;
+let expenses = [
+  {
+    id: 1,
+    title: 'Groceries',
+    amount: 85.4,
+    category: 'Food',
+    date: '2026-07-20',
+    note: 'Weekly grocery shop',
+  },
+  {
+    id: 2,
+    title: 'Streaming',
+    amount: 12.99,
+    category: 'Entertainment',
+    date: '2026-07-19',
+    note: 'Monthly subscription',
+  },
+  {
+    id: 3,
+    title: 'Electricity bill',
+    amount: 55.6,
+    category: 'Utilities',
+    date: '2026-07-18',
+    note: 'July bill',
+  },
+];
 
-let Users = [
-    {id:1, firstname:"sushil", lastname:"Timilsina", email:"timilsina@example.com", password:"123456"},
-]
+let nextId = 4;
 
+app.get('/', (req, res) => {
+  res.send('Budget Tracker API is running on port 5000');
+});
 
-netUserId = 2;
+app.get('/expenses', (req, res) => {
+  res.status(200).json(expenses);
+});
 
+app.get('/expenses/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const expense = expenses.find((item) => item.id === id);
 
+  if (!expense) {
+    return res.status(404).json({ message: 'Expense not found' });
+  }
 
-app.get('/', (req,res) => { 
-    res.send('Express server is running....')
- })
+  res.status(200).json(expense);
+});
 
- app.get('/task', (req,res) => {
-    res.status(200).json(Tasks);
- })
+app.post('/expenses', (req, res) => {
+  const { title, amount, category, date, note } = req.body;
 
- app.get('/task/:id', (req,res) => {
-    const id = parseInt(req.params.id);
-    const task = Tasks.find(t => t.id === id);
-    
-    if(!task){
-        res.status(404).json({message: "Task not found"});
-    } else {
-        res.status(200).json(task);
-    }
+  if (!title || typeof amount !== 'number') {
+    return res.status(400).json({ message: 'Title and numeric amount are required' });
+  }
 
- })
+  const newExpense = {
+    id: nextId++,
+    title,
+    amount,
+    category: category || 'Other',
+    date: date || new Date().toISOString().split('T')[0],
+    note: note || '',
+  };
 
- app.post('/task', (req,res) => {
+  expenses.push(newExpense);
+  res.status(201).json(newExpense);
+});
 
-    const newTask = req.body;
+app.put('/expenses/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const expenseIndex = expenses.findIndex((item) => item.id === id);
 
-    newTask.id = nextId++;
+  if (expenseIndex === -1) {
+    return res.status(404).json({ message: 'Expense not found' });
+  }
 
-    Tasks.push(newTask);
+  expenses[expenseIndex] = { ...expenses[expenseIndex], ...req.body, id };
+  res.status(200).json(expenses[expenseIndex]);
+});
 
-    res.status(201).json(newTask);
+app.delete('/expenses/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const expenseIndex = expenses.findIndex((item) => item.id === id);
 
- })
+  if (expenseIndex === -1) {
+    return res.status(404).json({ message: 'Expense not found' });
+  }
 
+  const deletedExpense = expenses.splice(expenseIndex, 1);
+  res.status(200).json(deletedExpense[0]);
+});
 
- app.put('/task/:id', (req,res) => {
-    const id = parseInt(req.params.id);
-    const taskIndex = Tasks.findIndex(t => t.id === id);
-
-    if(taskIndex === -1){
-        res.status(404).json({message: "Task not found"});
-    } else {
-        const updatedTask = req.body;
-        updatedTask.id = id;
-        Tasks[taskIndex] = updatedTask;
-        res.status(201).json(updatedTask);
-    }
-
- })
-
-
- app.delete('/task/:id', (req,res) => {
-     const id = parseInt(req.params.id);
-     const taskIndex = Tasks.findIndex(t => t.id === id);
-
-        if(taskIndex === -1){ 
-            res.status(401).json({message:"Task not found"})
-        } else {
-            const deletedTask = Tasks.splice(taskIndex, 1);
-            res.status(200).json(deletedTask[0]);
-        }
-
-
-
- })
-
-
- 
-
-
-
-
-app.listen(5000, ()=>{
-    console.log('Express Server is running on port 5000');
-})
+app.listen(5000, () => {
+  console.log('Budget Tracker API is running on port 5000');
+});
